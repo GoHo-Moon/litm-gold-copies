@@ -43,8 +43,11 @@ copies += [
     (boot_mistral, f"analysis/mistral-7b-instruct-v0.3/{boot_mistral.name}"),
     (explore, f"analysis/{explore.name}"),
 ]
-# 그림은 종류마다 이름순 마지막 것. fig1·fig2는 Qwen 12조건, fig3은 두 모델 12조건 (방해 1등 조건은 그림에 없다)
-figs = [latest(EXP / "analysis", f"{kind}_*.png") for kind in ("fig1_position", "fig2_conditions", "fig3_models")]
+# 그림은 종류마다 이름순 마지막 것 (방해 1등 조건은 그림에 없다)
+#   figk1_en·figk2_en·figk3_en = 결과 탭 본문 (figures_by_k.py, 두 모델 나란히, 글자 전부 영어). figk*_models_*는 시안이라 안 쓴다
+#   fig2 = Qwen 12조건, fig3 = 두 모델 12조건 (결과 탭의 펼치기 칸 안)
+figs = [latest(EXP / "analysis", f"{kind}_*.png")
+        for kind in ("figk1_en", "figk2_en", "figk3_en", "fig2_conditions", "fig3_models")]
 copies += [(fig, f"analysis/{fig.name}") for fig in figs]
 
 missing = [str(src) for src, _ in copies + [(QA, "")] if not src.exists()]
