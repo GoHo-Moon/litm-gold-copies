@@ -2,7 +2,7 @@
 
 **앱:** https://litm-gold-copies.streamlit.app
 
-인공지능특강 기말 프로젝트. Lost in the Middle(Liu et al., 2024)은 정답 문서 1개의 자리만 바꿨다. 이 프로젝트는 같은 정답 문서를 1–3개로 늘리고 그 자리를 바꾼 12가지 조건에서 정확도가 어떻게 달라지는지 본다(NQ-Open 500문제, 문서 20개, Qwen2.5-7B-Instruct와 Mistral-7B-Instruct-v0.3).
+인공지능특강 기말 프로젝트. Lost in the Middle(Liu et al., 2024)은 정답 문서 1개의 자리만 바꿨다. 이 프로젝트는 같은 정답 문서를 1–3개로 늘리고 그 자리를 바꾼 12가지 조건에서 정확도가 어떻게 달라지는지 본다(NQ-Open 500문제, 문서 20개, Qwen2.5-7B-Instruct와 Mistral-7B-Instruct-v0.3). 정답 대신 방해 문서 1등을 반복한 추가 조건 2가지도 있다.
 
 ## 실행 (명령 3개)
 
@@ -23,16 +23,17 @@ Streamlit Community Cloud에 올릴 때는 main file을 `app.py`로, Advanced se
 ## 사이트가 보여 주는 것
 
 - **소개**: 연구 질문, 방법, 12가지 조건의 문서 배치(노란 칸 = 정답 문서).
-- **직접 해 보기**: 실험에 쓴 500문제 중 하나와 12가지 조건 중 하나를 고르면,
+- **직접 해 보기**: 실험에 쓴 500문제 중 하나와 조건 하나(12가지 + 방해 문서 1등 반복 2가지)를 고르면,
   - 문서 20개의 배치를 실험 코드(`run_generation.py`)와 같은 규칙으로 그 자리에서 만든다(사본 하나를 넣을 때마다 검색 순위가 가장 낮은 방해 문서 하나를 뺀다).
   - 모델에 들어가는 prompt 전체를 보여 준다.
   - 그 문제·조건에서 Qwen2.5-7B-Instruct가 실험 때 쓴 답과 채점(첫 줄 기준 best-subspan EM)을 보여 준다.
   - **직접 채점해 보기**: 그 prompt를 아무 LLM에 넣고 나온 답을 붙여 넣으면, 실험과 같은 방식(첫 줄 기준 best-subspan EM)으로 그 자리에서 채점한다.
 - **결과**: 두 모델의 12조건 정확도와 95% CI(paired bootstrap), 조건 간 비교의 차이와 95% CI, 그림 3장(두 모델 비교, Qwen 자리별·조건별).
+  - **추가 조건: 방해 문서 1등(D1) 반복**: 정답은 자리 9에 1장 그대로 두고, 검색 점수가 가장 높은 방해 문서를 자리 0·19(2장) 또는 0·10·19(3장)에 넣은 조건. 두 모델의 정확도, 미리 정한 비교 3개, 결과를 본 뒤 고른 비교(탐색) 1개를 보여 준다.
 
 ## 모델은 사이트에서 돌리지 않는다
 
-7B 모델은 GPU가 있어야 돌아서, 사이트는 실험 때 저장한 답(`data/runs/`)과 채점·bootstrap 결과를 읽어서 보여 준다. 사이트에서 새로 계산하는 것은 문서 배치, prompt, 붙여 넣은 답의 채점이다. 채점 함수(`normalize_answer`, `best_subspan_em`, `first_line`)는 실험의 `score.py`에서 그대로 옮겼고, 저장된 Qwen 답 6,000개(12조건 × 500)를 이 함수로 다시 채점하면 실험의 점수와 모두 같다.
+7B 모델은 GPU가 있어야 돌아서, 사이트는 실험 때 저장한 답(`data/runs/`)과 채점·bootstrap 결과를 읽어서 보여 준다. 사이트에서 새로 계산하는 것은 문서 배치, prompt, 붙여 넣은 답의 채점이다. 채점 함수(`normalize_answer`, `best_subspan_em`, `first_line`)는 실험의 `score.py`에서 그대로 옮겼고, 저장된 Qwen 답 7,000개(14조건 × 500)를 이 함수로 다시 채점하면 실험의 점수와 모두 같다.
 
 ## data/ 안에 있는 것
 
@@ -42,10 +43,11 @@ Streamlit Community Cloud에 올릴 때는 main file을 `app.py`로, Advanced se
 | `qa.prompt` | `lost-in-the-middle/src/lost_in_the_middle/prompts/qa.prompt` 그대로 |
 | `LICENSE_lost-in-the-middle` | `lost-in-the-middle/LICENSE` 그대로 |
 | `question_ids_seed0_n500.json` | `experiment/question_ids_seed0_n500.json` (500문제 목록, seed 0) |
-| `runs/qwen2.5-7b-instruct/k*_pos*.jsonl` | `experiment/runs/qwen2.5-7b-instruct/` 12조건 × 500줄 |
+| `runs/qwen2.5-7b-instruct/k*_pos*.jsonl` | `experiment/runs/qwen2.5-7b-instruct/` 14조건(12 + 방해 1등 반복 `k1_pos9_d1at…` 2) × 500줄 |
 | `scores/qwen2.5-7b-instruct/*.csv` | `experiment/scores/qwen2.5-7b-instruct/` 문제별 채점 |
 | `analysis/bootstrap_*.json`, `analysis/mistral-7b-instruct-v0.3/bootstrap_*.json` | `experiment/analysis/`의 같은 자리, 모델마다 이름순 마지막 것 |
-| `analysis/fig*.png` | `experiment/analysis/`의 fig1·fig2(Qwen bootstrap과 같은 시각), fig3(이름순 마지막) |
+| `analysis/explore_d1_*.json` | `experiment/analysis/`, 이름순 마지막 것 (결과를 본 뒤 고른 비교) |
+| `analysis/fig*.png` | `experiment/analysis/`의 fig1·fig2·fig3, 종류마다 이름순 마지막 것 |
 
 ## data/ 다시 만들기
 
