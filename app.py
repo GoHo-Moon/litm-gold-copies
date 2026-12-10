@@ -376,12 +376,19 @@ with tab_result:
             boots[model] = (path, json.loads(path.read_text()))
     if boots:
         first = next(iter(boots.values()))[1]
+        explore_path = latest(ANALYSIS, "explore_d1_*.json")
         st.markdown(f"정확도 = 문제 {first['n_questions']}개 중 맞은 비율 (첫 줄 기준 best-subspan EM). "
                     f"괄호 = 95% CI (paired bootstrap {first['n_boot']:,}번). 자리는 1부터 센다. "
                     "비교 = 앞 조건 − 뒤 조건의 차이 [95% CI].")
-        TITLES = {1: "k = 1: 정답 문서 1장, 자리만 바꿈", 2: "k = 2: 같은 정답 문서 2장", 3: "k = 3: 같은 정답 문서 3장"}
-        for k in (1, 2, 3):
-            st.subheader(TITLES[k])
+        # 버튼 하나를 누르면 그 묶음만 보인다
+        view = st.segmented_control("볼 결과", ["k = 1", "k = 2", "k = 3", "방해 문서 1등 반복", "전체 표 · 예전 그림",
+                                              "한계와 다음 연구"], default="k = 1", required=True)
+        TITLES = {"k = 1": "k = 1: 정답 문서 1장, 자리만 바꿈", "k = 2": "k = 2: 같은 정답 문서 2장",
+                  "k = 3": "k = 3: 같은 정답 문서 3장"}
+
+        if view in TITLES:
+            k = int(view[-1])
+            st.subheader(TITLES[view])
             fig = latest(ANALYSIS, f"figk{k}_en_*.png")  # figures_by_k.py: 왼쪽 Qwen, 오른쪽 Mistral
             if fig:
                 st.image(str(fig))
@@ -403,53 +410,50 @@ with tab_result:
                 st.markdown(f"- {model}: 가장 높은 배치 {pos_text(hi)} ({accs[hi]:.3f}), "
                             f"가장 낮은 배치 {pos_text(lo)} ({accs[lo]:.3f})")
 
-        # ---- 추가 조건: 방해 문서 1등(D1) 반복 (run_generation.py의 place_with_top1_copies)
-        st.divider()
-        st.subheader("추가 조건: 방해 문서 1등(D1) 반복")
-        st.markdown("정답 문서는 10번째에 1장 그대로 둔다. D1 = 검색 점수가 가장 높은 방해 문서(원래 1번째). "
-                    "D1 사본을 하나 넣을 때마다 검색 순위가 가장 낮은 방해 문서를 하나 빼서, 문서는 늘 20장이다. "
-                    "D1 2장 조건은 기준과 20번째 자리만 다르다.")
-        for name, (_, top1) in D1_CONDITIONS.items():
-            st.markdown(f"<div style='font-size:14px;margin-top:8px'>{name}</div>", unsafe_allow_html=True)
-            st.markdown(grid_html(D1_GOLD, top1), unsafe_allow_html=True)
-        st.caption("노란 칸 = 정답 문서, 파란 칸 = D1, 회색 칸 = 그 밖의 방해 문서.")
-        st.markdown("**정확도** (위와 같은 방식)")
-        rows = []
-        for name, (key, _) in D1_CONDITIONS.items():
-            row = {"조건": name}
-            for model, (_, boot) in boots.items():
-                row[model] = acc_cell(boot["conditions"].get(key))
-            rows.append(row)
-        st.dataframe(rows, hide_index=True, width="stretch")
-        st.markdown("**미리 정한 비교**")
-        rows = []
-        for comp, c in first["comparisons"].items():
-            if not touches_d1(c):
-                continue
-            row = {"비교": shown(comp)}
-            for model, (_, boot) in boots.items():
-                row[model] = diff_cell(boot["comparisons"].get(comp))
-            rows.append(row)
-        st.dataframe(rows, hide_index=True, width="stretch")
-        st.markdown("**읽는 법.** '2장 − 기준'의 95% CI가 통째로 0보다 아래면 해가 된다고 본다. "
-                    "여섯 칸 모두 0을 걸쳐서 500문제로는 해를 검출하지 못했다. 해가 없다는 뜻은 아니다.  \n"
-                    "**한계.** 이 차이에는 같은 문서의 반복과, 관련도 높은 방해 문서가 맨 끝에 오는 효과가 섞여 있다.")
-        explore_path = latest(ANALYSIS, "explore_d1_*.json")
-        if explore_path:
-            explore = json.loads(explore_path.read_text())["models"]
-            st.markdown("**결과를 본 뒤 고른 비교(탐색)** — 미리 정한 비교가 아니다. "
-                        "두 조건은 20번째 한 칸만 다르다(정답 사본 / D1 사본).")
+        elif view == "방해 문서 1등 반복":  # run_generation.py의 place_with_top1_copies
+            st.subheader("추가 조건: 방해 문서 1등(D1) 반복")
+            st.markdown("정답 문서는 10번째에 1장 그대로 둔다. D1 = 검색 점수가 가장 높은 방해 문서(원래 1번째). "
+                        "D1 사본을 하나 넣을 때마다 검색 순위가 가장 낮은 방해 문서를 하나 빼서, 문서는 늘 20장이다. "
+                        "D1 2장 조건은 기준과 20번째 자리만 다르다.")
+            for name, (_, top1) in D1_CONDITIONS.items():
+                st.markdown(f"<div style='font-size:14px;margin-top:8px'>{name}</div>", unsafe_allow_html=True)
+                st.markdown(grid_html(D1_GOLD, top1), unsafe_allow_html=True)
+            st.caption("노란 칸 = 정답 문서, 파란 칸 = D1, 회색 칸 = 그 밖의 방해 문서.")
+            st.markdown("**정확도** (위와 같은 방식)")
             rows = []
-            for comp in explore[MODELS[next(iter(boots))]]:
-                row = {"비교": shown(comp)}
-                for model in boots:
-                    row[model] = diff_cell(explore.get(MODELS[model], {}).get(comp))
+            for name, (key, _) in D1_CONDITIONS.items():
+                row = {"조건": name}
+                for model, (_, boot) in boots.items():
+                    row[model] = acc_cell(boot["conditions"].get(key))
                 rows.append(row)
             st.dataframe(rows, hide_index=True, width="stretch")
+            st.markdown("**미리 정한 비교**")
+            rows = []
+            for comp, c in first["comparisons"].items():
+                if not touches_d1(c):
+                    continue
+                row = {"비교": shown(comp)}
+                for model, (_, boot) in boots.items():
+                    row[model] = diff_cell(boot["comparisons"].get(comp))
+                rows.append(row)
+            st.dataframe(rows, hide_index=True, width="stretch")
+            st.markdown("**읽는 법.** '2장 − 기준'의 95% CI가 통째로 0보다 아래면 해가 된다고 본다. "
+                        "여섯 칸 모두 0을 걸쳐서 500문제로는 해를 검출하지 못했다. 해가 없다는 뜻은 아니다.  \n"
+                        "**한계.** 이 차이에는 같은 문서의 반복과, 관련도 높은 방해 문서가 맨 끝에 오는 효과가 섞여 있다.")
+            if explore_path:
+                explore = json.loads(explore_path.read_text())["models"]
+                st.markdown("**결과를 본 뒤 고른 비교(탐색)** — 미리 정한 비교가 아니다. "
+                            "두 조건은 20번째 한 칸만 다르다(정답 사본 / D1 사본).")
+                rows = []
+                for comp in explore[MODELS[next(iter(boots))]]:
+                    row = {"비교": shown(comp)}
+                    for model in boots:
+                        row[model] = diff_cell(explore.get(MODELS[model], {}).get(comp))
+                    rows.append(row)
+                st.dataframe(rows, hide_index=True, width="stretch")
 
-        # ---- 펼치기 칸: 전체 표, 예전 그림, 한계
-        st.divider()
-        with st.expander("전체 표: 12조건 정확도"):
+        elif view == "전체 표 · 예전 그림":
+            st.markdown("**12조건 정확도**")
             rows = []
             for name, pos in CONDITIONS.items():
                 key = cond_file(pos)[:-6]
@@ -458,7 +462,7 @@ with tab_result:
                     row[model] = acc_cell(boot["conditions"].get(key))
                 rows.append(row)
             st.dataframe(rows, hide_index=True, width="stretch", height="content")  # 12줄이 스크롤 없이 다 보이게
-        with st.expander("전체 비교: 12조건 사이 비교 8개"):
+            st.markdown("**12조건 사이 비교 8개**")
             rows = []
             for comp, c in first["comparisons"].items():
                 if touches_d1(c):
@@ -468,14 +472,15 @@ with tab_result:
                     row[model] = diff_cell(boot["comparisons"].get(comp))
                 rows.append(row)
             st.dataframe(rows, hide_index=True, width="stretch")
-        with st.expander("예전 그림: 12조건을 한 장에"):
+            st.markdown("**예전 그림: 12조건을 한 장에**")
             fig3 = latest(ANALYSIS, "fig3_models_*.png")  # 두 모델 (figures_models.py)
             if fig3:
                 st.image(str(fig3))
             fig2 = latest(ANALYSIS, "fig2_conditions_*.png")  # Qwen만 (figures.py)
             if fig2:
                 st.image(str(fig2), caption="Qwen2.5-7B", width=520)
-        with st.expander("한계와 다음 연구"):
+
+        elif view == "한계와 다음 연구":
             st.markdown(
                 "**실험 범위**\n"
                 "- 모델은 7B instruct 모델 2개, 데이터는 NQ-Open 500문제 · 문서 20장 한 설정, 지표는 첫 줄 기준 best-subspan EM 하나다.\n"
