@@ -1,5 +1,7 @@
 # 정답 문서 개수와 자리 — 웹사이트
 
+**앱:** https://litm-gold-copies.streamlit.app
+
 인공지능특강 기말 프로젝트. Lost in the Middle(Liu et al., 2024)은 정답 문서 1개의 자리만 바꿨다. 이 프로젝트는 같은 정답 문서를 1–3개로 늘리고 그 자리를 바꾼 12가지 조건에서 정확도가 어떻게 달라지는지 본다(NQ-Open 500문제, 문서 20개, Qwen2.5-7B-Instruct와 Mistral-7B-Instruct-v0.3).
 
 ## 실행 (명령 3개)
