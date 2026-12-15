@@ -30,31 +30,17 @@ copies = [
     (LITM / "LICENSE", "LICENSE_lost-in-the-middle"),
     (QIDS, QIDS.name),
 ]
-copies += [(p, f"runs/qwen2.5-7b-instruct/{p.name}")  # 모델 답 12조건 + 방해 1등 반복 2조건(k1_pos9_d1at…). 「직접 해 보기」는 Qwen 답만 보여 준다
+copies += [(p, f"runs/qwen2.5-7b-instruct/{p.name}")  # Qwen 답 12조건 (이름에 _d1at가 든 추가 조건은 화면에 없어서 뺀다)
            for p in sorted((EXP / "runs/qwen2.5-7b-instruct").glob("k*_pos*.jsonl"))
-           if not p.name.endswith(".meta.jsonl")]
-copies += [(p, f"scores/qwen2.5-7b-instruct/{p.name}")  # 문제별 채점도 Qwen 것만 쓴다
-           for p in sorted((EXP / "scores/qwen2.5-7b-instruct").glob("*.csv"))]
-boot_qwen = latest(EXP / "analysis", "bootstrap_*.json")
-boot_mistral = latest(EXP / "analysis/mistral-7b-instruct-v0.3", "bootstrap_*.json")
-explore = latest(EXP / "analysis", "explore_d1_*.json")  # 결과를 본 뒤 고른 비교 (두 모델 함께)
-copies += [
-    (boot_qwen, f"analysis/{boot_qwen.name}"),
-    (boot_mistral, f"analysis/mistral-7b-instruct-v0.3/{boot_mistral.name}"),
-    (explore, f"analysis/{explore.name}"),
-]
-# 그림은 종류마다 이름순 마지막 것 (방해 1등 조건은 그림에 없다)
-#   figk1_en·figk2_en·figk3_en = 결과 탭 본문 (figures_by_k.py, 두 모델 나란히, 글자 전부 영어). figk*_models_*는 시안이라 안 쓴다
-#   fig2 = Qwen 12조건, fig3 = 두 모델 12조건 (결과 탭의 펼치기 칸 안)
-figs = [latest(EXP / "analysis", f"{kind}_*.png")
-        for kind in ("figk1_en", "figk2_en", "figk3_en", "fig2_conditions", "fig3_models")]
-copies += [(fig, f"analysis/{fig.name}") for fig in figs]
+           if not p.name.endswith(".meta.jsonl") and "_d1at" not in p.name]
+figs = [latest(EXP / "analysis", f"figsum_{m}_*.png") for m in ("qwen", "mistral")]  # figure_summary.py
+copies += [(fig, f"figures/{fig.name}") for fig in figs]
 
 missing = [str(src) for src, _ in copies + [(QA, "")] if not src.exists()]
 if missing:
     raise SystemExit("원본이 없다:\n" + "\n".join(missing))
 runs = [dst for _, dst in copies if dst.startswith("runs/")]
-assert len(runs) == 14 and sum("_d1at" in r for r in runs) == 2, "12조건 + 방해 1등 2조건이어야 한다"
+assert len(runs) == 12, "12조건이어야 한다"
 
 # 2) data/ 를 비우고 다시 채운다 (data/ 는 이 스크립트가 만든 사본뿐)
 if OUT.exists():
@@ -75,5 +61,4 @@ with gzip.open(QA, "rt") as fin, \
 assert n == len(wanted) == 500, n
 
 print(f"data/ 완료: 파일 {len(copies) + 1}개, 질문 {n}개")
-print(f"  bootstrap = {boot_qwen.name}, mistral-7b-instruct-v0.3/{boot_mistral.name}, 탐색 = {explore.name}")
 print(f"  그림 = {', '.join(fig.name for fig in figs)}")
